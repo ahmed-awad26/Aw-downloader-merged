@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>AW Downloader · Web UI v{{ version }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">AW</span>
+      <div class="brand-text">
+        <strong>AW Downloader</strong>
+        <small>v{{ version }} · Web UI · Multi-site · powered by yt-dlp</small>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="downloader">▶ Downloader</button>
+      <button class="tab" data-tab="jobs">⚡ Jobs <span class="badge" id="jobs-badge">0</span></button>
+      <button class="tab" data-tab="folders">📁 Library</button>
+      <button class="tab" data-tab="system">ℹ System</button>
+      <button class="tab" data-tab="settings">⚙ Settings</button>
+      <button class="tab" data-tab="update">↑ Update</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ── Downloader ──────────────────────────────────── -->
+    <section class="panel" data-panel="downloader">
+      <div class="card">
+        <h2>1 · Paste any URL</h2>
+        <p class="muted">YouTube · Facebook · Instagram · TikTok · Twitter/X · Vimeo · 1000+ sites · Google Drive · Dropbox · Mega · MediaFire · 4Shared · OneDrive · GoFile · direct files (.zip .pdf .apk …)</p>
+        <div class="url-row">
+          <input id="url" type="url" autocomplete="off" spellcheck="false"
+                 placeholder="https://www.youtube.com/@channel  ·  drive.google.com/file/...">
+          <button id="btn-detect" class="btn primary">Detect</button>
+          <button id="btn-clear" class="btn ghost">Clear</button>
+        </div>
+        <div id="detect-out" class="detect hidden"></div>
+      </div>
+
+      <div class="card hidden" id="card-quality">
+        <h2>2 · Quality</h2>
+        <div class="quality-grid" id="quality-grid"></div>
+      </div>
+
+      <div class="card hidden" id="card-mode">
+        <h2>3 · Channel mode</h2>
+        <p class="muted">Choose what to download from this channel.</p>
+        <div class="mode-grid" id="mode-grid"></div>
+        <div id="custom-pl-row" class="hidden">
+          <label>
+            Custom playlist URL
+            <input id="custom-pl" type="url" placeholder="https://www.youtube.com/playlist?list=PL...">
+          </label>
+        </div>
+        <div id="playlist-picker" class="playlist-picker hidden">
+          <button id="btn-list-playlists" class="btn ghost">Discover playlists from this channel</button>
+          <div id="playlist-results"></div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="card-target">
+        <h2>4 · Save folder</h2>
+        <p class="muted">Files land under your download root. Folder name is editable.</p>
+        <div class="row">
+          <label>
+            Target folder name
+            <input id="target-name" type="text" placeholder="auto">
+          </label>
+          <div class="muted small" id="target-path-preview"></div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="card-confirm">
+        <h2>5 · Confirm &amp; start</h2>
+        <ul id="confirm-summary" class="summary"></ul>
+        <div class="actions">
+          <button id="btn-start" class="btn primary big">▶ Start download</button>
+          <button id="btn-reset" class="btn ghost">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Jobs ─────────────────────────────────────────── -->
+    <section class="panel hidden" data-panel="jobs">
+      <div class="card">
+        <h2>Active &amp; recent jobs</h2>
+        <div class="row">
+          <button id="btn-resume-last" class="btn ghost">↩ Resume last session</button>
+          <button id="btn-refresh-jobs" class="btn ghost">↻ Refresh</button>
+        </div>
+        <div id="jobs-list" class="jobs-list">
+          <div class="empty muted">No jobs yet — start one from the Downloader tab.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Library / Folders ────────────────────────────── -->
+    <section class="panel hidden" data-panel="folders">
+      <div class="card">
+        <h2>Downloaded folders</h2>
+        <div class="row">
+          <button id="btn-refresh-folders" class="btn ghost">↻ Refresh</button>
+          <span id="folders-summary" class="muted small"></span>
+        </div>
+        <div id="folders-list" class="folders-list">
+          <div class="empty muted">Loading…</div>
+        </div>
+      </div>
+      <div class="card" id="folder-detail-card" style="display:none">
+        <h2 id="folder-detail-title">Files</h2>
+        <div class="row">
+          <button id="btn-folder-back" class="btn ghost">← Back</button>
+          <button id="btn-folder-report" class="btn ghost">Latest report</button>
+          <button id="btn-folder-logs" class="btn ghost">Download logs</button>
+          <button id="btn-folder-delete" class="btn danger">🗑 Delete folder</button>
+        </div>
+        <div id="folder-files" class="files-list"></div>
+        <div id="folder-extra" class="muted small"></div>
+      </div>
+    </section>
+
+    <!-- ── System info ──────────────────────────────────── -->
+    <section class="panel hidden" data-panel="system">
+      <div class="card">
+        <h2>System info</h2>
+        <button id="btn-refresh-sys" class="btn ghost">↻ Refresh</button>
+        <div id="system-info" class="kv"></div>
+      </div>
+      <div class="card">
+        <h2>🩺 Doctor &amp; Repair</h2>
+        <p class="muted">Detects broken / missing dependencies and reinstalls them automatically.
+          Uses platform-aware fallbacks (pkg → apt → dnf → pacman → brew → pip → static binaries).</p>
+        <div class="row">
+          <button id="btn-doctor" class="btn ghost">🩺 Run Doctor</button>
+          <button id="btn-repair-all" class="btn primary">🛠 Repair all missing</button>
+          <span id="doctor-platform" class="muted small"></span>
+        </div>
+        <div id="doctor-out" class="kv"></div>
+        <pre id="repair-log" class="logbox" style="display:none"></pre>
+      </div>
+    </section>
+
+    <!-- ── Settings ────────────────────────────────────── -->
+    <section class="panel hidden" data-panel="settings">
+      <div class="card">
+        <h2>Settings</h2>
+        <p class="muted">The download root is where all targets are saved. Mirrors the CLI's <code>.config</code>.</p>
+        <label>
+          Download root
+          <input id="dl-root" type="text" placeholder="/storage/emulated/0/Download/AW-DL">
+        </label>
+        <div class="actions">
+          <button id="btn-save-root" class="btn primary">Save</button>
+          <span id="save-root-status" class="muted small"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Update ──────────────────────────────────────── -->
+    <section class="panel hidden" data-panel="update">
+      <div class="card">
+        <h2>Update</h2>
+        <p class="muted">Updates yt-dlp via pip. Optionally upgrades Termux/apt packages and pulls the latest project source.</p>
+        <label class="check"><input type="checkbox" id="upd-pkg"> Update OS packages (pkg / apt-get)</label>
+        <label class="check"><input type="checkbox" id="upd-git"> <code>git pull</code> latest source</label>
+        <div class="actions">
+          <button id="btn-update" class="btn primary">↑ Run update</button>
+          <span id="update-status" class="muted small"></span>
+        </div>
+        <pre id="update-log" class="logbox"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="muted small">AW Downloader · github.com/ahmed-awad26 · Web UI exposes every CLI feature.</span>
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
